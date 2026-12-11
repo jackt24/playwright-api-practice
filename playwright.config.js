@@ -1,4 +1,8 @@
 import { defineConfig } from '@playwright/test';
+import { existsSync } from 'node:fs';
+
+// Load API_TOKEN from a local .env file when present (CI uses repo secrets instead).
+if (existsSync('.env')) process.loadEnvFile();
 export default defineConfig({
   use: {
     // All requests we send go to this API endpoint.

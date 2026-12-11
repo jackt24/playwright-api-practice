@@ -1,4 +1,6 @@
 name: Playwright Tests
+env:
+  API_TOKEN: ${{ secrets.API_TOKEN }}
 on:
   push:
     branches: [ main, master ]

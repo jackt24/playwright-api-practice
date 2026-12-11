@@ -1,5 +1,24 @@
+import { test, expect } from '@playwright/test';
+
 const REPO = 'test-repo-1';
-const USER = 'github-username';
+const USER = 'jackt24';
+
+test.beforeAll(async ({ request }) => {
+  // Create a new repository
+  const response = await request.post('/user/repos', {
+    data: {
+      name: REPO,
+      private: true,
+    }
+  });
+  expect(response.ok()).toBeTruthy();
+});
+
+test.afterAll(async ({ request }) => {
+  // Delete the repository
+  const response = await request.delete(`/repos/${USER}/${REPO}`);
+  expect(response.ok()).toBeTruthy();
+});
 
 test('should create a bug report', async ({ request }) => {
   const newIssue = await request.post(`/repos/${USER}/${REPO}/issues`, {
@@ -10,9 +29,12 @@ test('should create a bug report', async ({ request }) => {
   });
   expect(newIssue.ok()).toBeTruthy();
 
-  const issues = await request.get(`/repos/${USER}/${REPO}/issues`);
-  expect(issues.ok()).toBeTruthy();
-  expect(await issues.json()).toContainEqual(expect.objectContaining({
+  // The issues list is eventually consistent, so retry until the new issue shows up.
+  await expect.poll(async () => {
+    const issues = await request.get(`/repos/${USER}/${REPO}/issues`);
+    expect(issues.ok()).toBeTruthy();
+    return issues.json();
+  }, { timeout: 15_000 }).toContainEqual(expect.objectContaining({
     title: '[Bug] report 1',
     body: 'Bug description'
   }));
@@ -27,9 +49,12 @@ test('should create a feature request', async ({ request }) => {
   });
   expect(newIssue.ok()).toBeTruthy();
 
-  const issues = await request.get(`/repos/${USER}/${REPO}/issues`);
-  expect(issues.ok()).toBeTruthy();
-  expect(await issues.json()).toContainEqual(expect.objectContaining({
+  // The issues list is eventually consistent, so retry until the new issue shows up.
+  await expect.poll(async () => {
+    const issues = await request.get(`/repos/${USER}/${REPO}/issues`);
+    expect(issues.ok()).toBeTruthy();
+    return issues.json();
+  }, { timeout: 15_000 }).toContainEqual(expect.objectContaining({
     title: '[Feature] request 1',
     body: 'Feature description'
   }));
